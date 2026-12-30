@@ -1,0 +1,49 @@
+
+name: ARA Market Windows Installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Extract project ZIP
+        shell: pwsh
+        run: |
+          Expand-Archive -Path "ara-market-0.15.0.zip" -DestinationPath "source" -Force
+
+      - name: Install dependencies
+        working-directory: source
+        run: npm ci
+
+      - name: Run project tests
+        working-directory: source
+        run: npm test
+
+      - name: Build Windows installer
+        working-directory: source
+        run: npm run dist
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: ARA-Market-Windows-Setup-v0.15.0
+          path: source/dist/*.exe
+          if-no-files-found: error
+          retention-days: 30
